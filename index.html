@@ -260,10 +260,27 @@ function sqName(i){
 }
 function moveUci(m){return sqName(m.f)+sqName(m.t)}
 
+function posKey(s){
+  const boardStr=s.b.map(p=>p||'.').join('');
+  const crNorm=s.cr||'';
+  let epNorm=-1;
+  if(s.ep>=0){
+    const epC=s.ep&7;
+    const pawnRow=s.t==='w'?3:4;
+    const myPawn=s.t==='w'?'P':'p';
+    if((epC>0&&s.b[pawnRow*8+epC-1]===myPawn)||(epC<7&&s.b[pawnRow*8+epC+1]===myPawn)){
+      epNorm=s.ep;
+    }
+  }
+  return `${boardStr}|${s.t}|${crNorm}|${epNorm}`;
+}
+
 function init(){
   const b=Array(64).fill(''),bk='RNBQKBNR';
   for(let c=0;c<8;c++){b[c]=bk[c].toLowerCase();b[8+c]='p';b[48+c]='P';b[56+c]=bk[c]}
-  return{b,t:'w',cr:'KQkq',ep:-1,last:null,capW:[],capB:[],line:[],san:[]}
+  const s={b,t:'w',cr:'KQkq',ep:-1,last:null,capW:[],capB:[],line:[],san:[],hmc:0,posCounts:{}};
+  s.posCounts[posKey(s)]=1;
+  return s;
 }
 
 function att(b,r,c,by){
@@ -322,6 +339,8 @@ function appRaw(s,m){
   let cr=s.cr,ep=-1;
   const capW=(s.capW||[]).slice(),capB=(s.capB||[]).slice();
   const targetPiece=b[m.t];
+  const isCapture=Boolean(targetPiece&&col(targetPiece)!==t)||Boolean(m.e);
+  const isPawnMove=p.toUpperCase()==='P';
   if(targetPiece&&col(targetPiece)!==t){
     if(t==='w')capW.push(targetPiece.toLowerCase());
     else capB.push(targetPiece.toUpperCase());
@@ -333,11 +352,12 @@ function appRaw(s,m){
   b[m.t]=p;b[m.f]='';
   if(m.pr)b[m.t]=t==='w'?'Q':'q';
   if(m.ca){const o=(m.t>>3)*8;if((m.t&7)===6){b[o+5]=b[o+7];b[o+7]=''}else{b[o+3]=b[o];b[o]=''}}
-  if(p.toUpperCase()==='P'&&Math.abs(m.t-m.f)===16)ep=(m.t+m.f)/2;
+  if(isPawnMove&&Math.abs(m.t-m.f)===16)ep=(m.t+m.f)/2;
   if(p==='K')cr=cr.replace(/[KQ]/g,'');
   if(p==='k')cr=cr.replace(/[kq]/g,'');
   for(const q of[m.f,m.t]){if(q===63)cr=cr.replace('K','');if(q===56)cr=cr.replace('Q','');if(q===7)cr=cr.replace('k','');if(q===0)cr=cr.replace('q','')}
-  return{b,t:t==='w'?'b':'w',cr,ep,last:m,capW,capB,line:s.line||[],san:s.san||[]}
+  const hmc=(isPawnMove||isCapture)?0:((s.hmc||0)+1);
+  return{b,t:t==='w'?'b':'w',cr,ep,last:m,capW,capB,line:s.line||[],san:s.san||[],hmc,posCounts:s.posCounts||{}}
 }
 
 function inChk(s,c){const i=s.b.indexOf(c==='w'?'K':'k');return att(s.b,i>>3,i&7,c==='w'?'b':'w')}
@@ -387,7 +407,19 @@ function app(s,m,recordNotation=false){
   }else{
     ns.san=s.san||[];
   }
+  const counts={...(s.posCounts||{})};
+  const k=posKey(ns);
+  counts[k]=(counts[k]||0)+1;
+  ns.posCounts=counts;
   return ns;
+}
+
+function getDrawReason(s){
+  if((s.hmc||0)>=100)return '50-moves';
+  const counts=s.posCounts||{};
+  const k=posKey(s);
+  if((counts[k]||0)>=3)return 'threefold';
+  return null;
 }
 
 function pstVal(u,r,c,isWhite,endgame){
@@ -464,16 +496,23 @@ function quiescence(s,a,bt,ply){
   return a;
 }
 
-function srch(s,d,a,bt,ply){
+function srch(s,d,a,bt,ply,pathSet){
+  if(s.hmc>=100)return 0;
+  const k=posKey(s);
+  if(ply>0&&((s.posCounts&&s.posCounts[k]>=2)||pathSet.has(k)))return 0;
+
   const ms=legal(s);
   if(!ms.length)return inChk(s,s.t)?-99999+ply:0;
   if(!d)return quiescence(s,a,bt,0);
+
+  pathSet.add(k);
   ms.sort((x,y)=>sc(s,y)-sc(s,x));
   for(const m of ms){
-    const v=-srch(appRaw(s,m),d-1,-bt,-a,ply+1);
-    if(v>=bt)return bt;
+    const v=-srch(appRaw(s,m),d-1,-bt,-a,ply+1,pathSet);
+    if(v>=bt){pathSet.delete(k);return bt}
     if(v>a)a=v;
   }
+  pathSet.delete(k);
   return a;
 }
 
@@ -496,8 +535,9 @@ function best(s,d,noise,level){
   const bookMove=pickOpeningMove(s,ms,level);
   if(bookMove)return bookMove;
   let bm=null,bv=-1e9;
+  const rootPath=new Set([posKey(s)]);
   for(const m of ms){
-    const v=-srch(appRaw(s,m),d-1,-1e9,1e9,1)+Math.random()*noise;
+    const v=-srch(appRaw(s,m),d-1,-1e9,1e9,1,rootPath)+Math.random()*noise;
     if(v>bv){bv=v;bm=m}
   }
   return bm;
@@ -675,6 +715,7 @@ function getGameResult(){
     if(inChk(S,S.t))return S.t==='w'?'0-1':'1-0';
     return '1/2-1/2';
   }
+  if(getDrawReason(S))return '1/2-1/2';
   return '*';
 }
 
@@ -729,6 +770,7 @@ function after(){
   LM=legal(S);
   const ck=inChk(S,S.t),m=my();
   over=false;
+  const drawReason=getDrawReason(S);
   if(timedOutSide){
     over=true;
     msg='Tempo scaduto! '+(timedOutSide===m?'Hai perso per tempo.':'Hai vinto per tempo!');
@@ -736,6 +778,12 @@ function after(){
   }else if(!LM.length){
     over=true;
     msg=ck?'Scacco matto! '+(S.t===m?'Hai perso.':'Hai vinto tu!'):'Stallo: partita patta.';
+    stopClock();
+  }else if(drawReason){
+    over=true;
+    msg=drawReason==='threefold'
+      ?'Partita patta per triplice ripetizione di posizione.'
+      :'Partita patta per la regola delle 50 mosse.';
     stopClock();
   }else{
     msg=(ck?'Scacco! ':'')+(S.t===m?'Tocca a te.':ON?'Tocca all\'avversario.':'Il computer sta pensando…');
@@ -979,11 +1027,16 @@ function validState(s){
 }
 
 function normalizeState(s){
-  return{
+  const ns={
     ...s,
     line:Array.isArray(s.line)?s.line:[],
-    san:Array.isArray(s.san)?s.san:[]
+    san:Array.isArray(s.san)?s.san:[],
+    hmc:typeof s.hmc==='number'?s.hmc:0,
+    posCounts:(s.posCounts&&typeof s.posCounts==='object')?s.posCounts:{}
   };
+  const k=posKey(ns);
+  if(!ns.posCounts[k])ns.posCounts[k]=1;
+  return ns;
 }
 
 function rx(d){
