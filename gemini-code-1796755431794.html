@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Scacchi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#e9edf2;--fg:#1f2933;--mut:#5b6877;--l:#dfe6ee;--d:#7a95b0;--btn:#fff;--bd:#b7c2cf;--ok:#1f7a4c;--warn:#9a5b13;--card:#f4f7fa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171b21;--fg:#e8ecf1;--mut:#9aa7b6;--l:#c9d3de;--d:#5f7a96;--btn:#252c35;--bd:#3b4655;--ok:#45b87c;--warn:#e09b3d;--card:#1f252e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171b21;--fg:#e8ecf1;--mut:#9aa7b6;--l:#c9d3de;--d:#5f7a96;--btn:#252c35;--bd:#3b4655;--ok:#45b87c;--warn:#e09b3d;--card:#1f252e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:18px 12px 28px;background:var(--bg);color:var(--fg);font-family:Georgia,"Times New Roman",serif;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:100vh}
+h1{margin:0;font-size:1.6rem;font-weight:600;letter-spacing:.02em}
+#st{min-height:1.5em;font-size:1.05rem;text-align:center}
+#net{font-size:.85rem;color:var(--mut);text-align:center}
+#net.ok{color:var(--ok)}
+#net.warn{color:var(--warn)}
+
+.clocks{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.clk{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);font-variant-numeric:tabular-nums}
+.clk.active{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.22)}
+.clk.low{border-color:#dc2626;color:#dc2626;font-weight:700}
+.clk-lbl{font-size:.85rem;color:var(--mut)}
+.clk-val{font-size:1.05rem;font-weight:600}
+
+.arena{display:flex;align-items:flex-start;justify-content:center;gap:14px;flex-wrap:wrap}
+.cap-box{width:136px;min-height:120px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.cap-title{font-size:.82rem;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:4px}
+.cap-adv{font-weight:700;color:var(--ok)}
+.cap-pieces{display:flex;flex-wrap:wrap;gap:2px;min-height:30px;font-size:1.35rem;line-height:1.15;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",sans-serif}
+@media(max-width:780px){
+  .arena{flex-direction:column;align-items:center;gap:8px}
+  .cap-box{width:calc(40px * 8 + 6px);min-height:0;padding:6px 8px;flex-direction:row;align-items:center;justify-content:space-between}
+  .cap-title{flex-direction:column;align-items:flex-start;gap:0;font-size:.76rem;white-space:nowrap}
+  .cap-pieces{min-height:24px;font-size:1.15rem;justify-content:flex-end}
+}
+
+#bd{--s:64px;display:grid;grid-template-columns:repeat(8,var(--s));grid-template-rows:repeat(8,var(--s));width:calc(var(--s)*8);height:calc(var(--s)*8);flex:none;box-sizing:content-box;border:3px solid var(--bd);border-radius:4px;overflow:hidden}
+@media(max-width:560px){#bd{--s:40px}}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.8);line-height:1;overflow:hidden;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",sans-serif}
+.sq.l{background-color:var(--l)}.sq.d{background-color:var(--d)}
+.sq.lm{background-image:linear-gradient(rgba(255,214,64,.5),rgba(255,214,64,.5))}
+.sq.s{background-image:linear-gradient(rgba(80,200,120,.6),rgba(80,200,120,.6))}
+.sq.chk{background-image:radial-gradient(circle,rgba(230,40,40,.9) 20%,rgba(230,40,40,0) 75%)}
+.sq.drop-over{outline:3px solid #2563eb;outline-offset:-3px}
+.sq.dot::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,30,40,.3);pointer-events:none}
+.sq.cap::after{content:"";position:absolute;inset:3px;border-radius:50%;border:4px solid rgba(20,30,40,.3);pointer-events:none}
+.piece{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;cursor:grab}
+.piece:active{cursor:grabbing}
+.piece.dragging{opacity:.35}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
+.k{color:#15191e;text-shadow:0 0 1px rgba(255,255,255,.35)}
+
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+[hidden]{display:none!important}
+button,select,input{font:inherit;font-size:.95rem;padding:8px 14px;border:1px solid var(--bd);border-radius:6px;background:var(--btn);color:var(--fg);cursor:pointer}
+button:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+p{margin:0;color:var(--mut);font-size:.85rem;text-align:center;max-width:460px}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<h1>Scacchi</h1>
+<div id="st"></div>
+<div id="net" hidden></div>
+
+<div class="clocks" id="clocks" hidden>
+  <div class="clk" id="clk-w"><span class="clk-lbl">Bianco</span><span class="clk-val" id="val-w">05:00</span></div>
+  <div class="clk" id="clk-b"><span class="clk-lbl">Nero</span><span class="clk-val" id="val-b">05:00</span></div>
+</div>
+
+<div class="arena">
+  <aside class="cap-box" aria-label="Pezzi catturati dal Bianco">
+    <div class="cap-title"><span>Mangiati (Bianco)</span><span class="cap-adv" id="adv-w"></span></div>
+    <div class="cap-pieces" id="cap-by-w"></div>
+  </aside>
+
+  <div id="bd" role="grid" aria-label="Scacchiera"></div>
+
+  <aside class="cap-box" aria-label="Pezzi catturati dal Nero">
+    <div class="cap-title"><span>Mangiati (Nero)</span><span class="cap-adv" id="adv-b"></span></div>
+    <div class="cap-pieces" id="cap-by-b"></div>
+  </aside>
+</div>
+
+<div class="bar">
+  <button id="nw">Nuova partita</button>
+  <button id="un">Annulla mossa</button>
+  <select id="lv" aria-label="Livello">
+    <option value="1">Facile</option>
+    <option value="2" selected>Medio</option>
+    <option value="3">Difficile</option>
+  </select>
+  <select id="tc" aria-label="Modalità a tempo">
+    <option value="0" selected>Senza tempo</option>
+    <option value="180">3 min</option>
+    <option value="300">5 min</option>
+    <option value="600">10 min</option>
+  </select>
+</div>
+
+<div class="bar"><button id="on">Partita online</button></div>
+<div class="bar" id="pn" hidden>
+  <button id="
