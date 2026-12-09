@@ -5,9 +5,9 @@
 <title>Scacchi</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#e9edf2;--fg:#1f2933;--mut:#5b6877;--l:#dfe6ee;--d:#7a95b0;--btn:#fff;--bd:#b7c2cf;--ok:#1f7a4c;--warn:#9a5b13;--card:#f4f7fa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171b21;--fg:#e8ecf1;--mut:#9aa7b6;--l:#c9d3de;--d:#5f7a96;--btn:#252c35;--bd:#3b4655;--ok:#45b87c;--warn:#e09b3d;--card:#1f252e;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#171b21;--fg:#e8ecf1;--mut:#9aa7b6;--l:#c9d3de;--d:#5f7a96;--btn:#252c35;--bd:#3b4655;--ok:#45b87c;--warn:#e09b3d;--card:#1f252e;color-scheme:dark}
+:root{--bg:#e9edf2;--fg:#1f2933;--mut:#5b6877;--l:#dfe6ee;--d:#7a95b0;--btn:#fff;--bd:#b7c2cf;--ok:#1f7a4c;--warn:#9a5b13;--danger:#b91c1c;--card:#f4f7fa;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171b21;--fg:#e8ecf1;--mut:#9aa7b6;--l:#c9d3de;--d:#5f7a96;--btn:#252c35;--bd:#3b4655;--ok:#45b87c;--warn:#e09b3d;--danger:#f87171;--card:#1f252e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171b21;--fg:#e8ecf1;--mut:#9aa7b6;--l:#c9d3de;--d:#5f7a96;--btn:#252c35;--bd:#3b4655;--ok:#45b87c;--warn:#e09b3d;--danger:#f87171;--card:#1f252e;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;padding:18px 12px 28px;background:var(--bg);color:var(--fg);font-family:Georgia,"Times New Roman",serif;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:100vh}
 h1{margin:0;font-size:1.6rem;font-weight:600;letter-spacing:.02em}
@@ -15,6 +15,9 @@ h1{margin:0;font-size:1.6rem;font-weight:600;letter-spacing:.02em}
 #net{font-size:.85rem;color:var(--mut);text-align:center}
 #net.ok{color:var(--ok)}
 #net.warn{color:var(--warn)}
+
+.draw-banner{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--card);font-size:.92rem}
+.draw-banner button{padding:5px 11px;font-size:.85rem}
 
 .clocks{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
 .clk{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);font-variant-numeric:tabular-nums}
@@ -68,6 +71,7 @@ h1{margin:0;font-size:1.6rem;font-weight:600;letter-spacing:.02em}
 .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
 [hidden]{display:none!important}
 button,select,input{font:inherit;font-size:.95rem;padding:8px 14px;border:1px solid var(--bd);border-radius:6px;background:var(--btn);color:var(--fg);cursor:pointer}
+button.danger{border-color:var(--danger);color:var(--danger)}
 button:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
 p{margin:0;color:var(--mut);font-size:.85rem;text-align:center;max-width:460px}
@@ -78,6 +82,12 @@ p{margin:0;color:var(--mut);font-size:.85rem;text-align:center;max-width:460px}
 <h1>Scacchi</h1>
 <div id="st"></div>
 <div id="net" hidden></div>
+
+<div class="draw-banner" id="draw-banner" hidden>
+  <span>L'avversario propone patta:</span>
+  <button type="button" id="draw-acc">Accetta patta</button>
+  <button type="button" id="draw-dec">Rifiuta</button>
+</div>
 
 <div class="clocks" id="clocks" hidden>
   <div class="clk" id="clk-w"><span class="clk-lbl">Bianco</span><span class="clk-val" id="val-w">05:00</span></div>
@@ -112,6 +122,11 @@ p{margin:0;color:var(--mut);font-size:.85rem;text-align:center;max-width:460px}
 <div class="bar">
   <button id="nw">Nuova partita</button>
   <button id="un">Annulla mossa</button>
+  <button id="drw">Chiedi patta</button>
+  <button id="res" class="danger">Abbandona</button>
+</div>
+
+<div class="bar">
   <select id="lv" aria-label="Livello">
     <option value="1">Facile</option>
     <option value="2" selected>Medio</option>
@@ -123,9 +138,9 @@ p{margin:0;color:var(--mut);font-size:.85rem;text-align:center;max-width:460px}
     <option value="300">5 min</option>
     <option value="600">10 min</option>
   </select>
+  <button id="on">Partita online</button>
 </div>
 
-<div class="bar"><button id="on">Partita online</button></div>
 <div class="bar" id="pn" hidden>
   <button id="cr">Crea partita</button>
   <input id="cd" maxlength="5" size="7" placeholder="Codice" aria-label="Codice partita">
@@ -219,39 +234,105 @@ const PST_K_EG=[
 
 const OPENINGS={
   '':['e2e4','d2d4','c2c4','g1f3'],
-  'e2e4':['e7e5','c7c5','e7e6','c7c6'],
-  'e2e4 e7e5':['g1f3','f1c4','b1c3'],
-  'e2e4 e7e5 g1f3':['b8c6','g8f6'],
-  'e2e4 e7e5 g1f3 b8c6':['f1b5','f1c4'],
-  'e2e4 e7e5 g1f3 b8c6 f1b5':['a7a6','g8f6'],
+  // Risposte a 1. e4 (Aperte e Semi-aperte)
+  'e2e4':['e7e5','c7c5','e7e6','c7c6','d7d5','g8f6','d7d6'],
+  'e2e4 e7e5':['g1f3','f1c4','b1c3','f2f4'],
+  // Gambetto di Re
+  'e2e4 e7e5 f2f4':['e5f4','f8c5','d7d5'],
+  'e2e4 e7e5 f2f4 e5f4':['g1f3','f1c4'],
+  // Cavallo di Re: Petrov, Philidor, Spagnola, Italiana, Scozzese
+  'e2e4 e7e5 g1f3':['b8c6','g8f6','d7d6'],
+  // Difesa Russa (Petrov)
+  'e2e4 e7e5 g1f3 g8f6':['f3e5','d2d4','b1c3'],
+  'e2e4 e7e5 g1f3 g8f6 f3e5':['d7d6'],
+  'e2e4 e7e5 g1f3 g8f6 f3e5 d7d6':['e5f3'],
+  'e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f3':['f6e4'],
+  // Difesa Philidor
+  'e2e4 e7e5 g1f3 d7d6':['d2d4','f1c4'],
+  'e2e4 e7e5 g1f3 d7d6 d2d4':['g8f6','b8d7'],
+  // Ruy Lopez (Spagnola) + Difesa Berlinese & Morphy
+  'e2e4 e7e5 g1f3 b8c6':['f1b5','f1c4','d2d4','b1c3'],
+  'e2e4 e7e5 g1f3 b8c6 f1b5':['a7a6','g8f6','f8c5'],
+  'e2e4 e7e5 g1f3 b8c6 f1b5 g8f6':['e1g1','d2d3'],
+  'e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1g1':['f6e4','f8e7'],
   'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6':['b5a4','b5c6'],
-  'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4':['g8f6','f8e7'],
+  'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4':['g8f6','f8e7','b7b5'],
+  'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6':['e1g1','d2d3'],
+  'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1':['f8e7','b7b5'],
+  // Partita Italiana / Giuoco Piano / Difesa dei Due Cavalli
   'e2e4 e7e5 g1f3 b8c6 f1c4':['f8c5','g8f6'],
-  'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5':['c2c3','d2d3','g1g5'],
+  'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5':['c2c3','d2d3','b2b4'],
   'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3':['g8f6','d7d6'],
+  'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6':['d2d3','d2d4'],
+  'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6':['d2d3','g1g5','d2d4'],
+  'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 g1g5':['d7d5'],
+  // Partita Scozzese
+  'e2e4 e7e5 g1f3 b8c6 d2d4':['e5d4'],
+  'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4':['f3d4'],
+  'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4':['g8f6','f8c5'],
+  // Difesa Siciliana (Aperta, Najdorf, Dragone, Alapin, Chiusa)
   'e2e4 c7c5':['g1f3','b1c3','c2c3'],
+  'e2e4 c7c5 c2c3':['g8f6','d7d5'],
+  'e2e4 c7c5 b1c3':['b8c6','d7d6','e7e6'],
   'e2e4 c7c5 g1f3':['d7d6','b8c6','e7e6'],
   'e2e4 c7c5 g1f3 d7d6':['d2d4','f1b5'],
-  'e2e4 c7c5 g1f3 d7d6 d2d4':['c5d4','g8f6'],
-  'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4':['g8f6','a7a6'],
+  'e2e4 c7c5 g1f3 d7d6 d2d4':['c5d4'],
+  'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4':['f3d4'],
+  'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4':['g8f6'],
+  'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6':['b1c3'],
+  'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3':['a7a6','g7g6','e7e6','b8c6'],
+  'e2e4 c7c5 g1f3 b8c6':['d2d4','f1b5'],
+  'e2e4 c7c5 g1f3 b8c6 d2d4':['c5d4'],
+  'e2e4 c7c5 g1f3 b8c6 d2d4 c5d4':['f3d4'],
+  // Difesa Francese (Winawer, Classica, Tarrasch, Avanzata)
   'e2e4 e7e6':['d2d4','d2d3'],
-  'e2e4 e7e6 d2d4':['d7d5','g8f6'],
-  'e2e4 e7e6 d2d4 d7d5':['b1c3','e4e5','b1d2'],
-  'e2e4 e7e6 d2d4 d7d5 b1c3':['f8b4','g8f6'],
+  'e2e4 e7e6 d2d4':['d7d5'],
+  'e2e4 e7e6 d2d4 d7d5':['b1c3','e4e5','b1d2','e4d5'],
+  'e2e4 e7e6 d2d4 d7d5 b1c3':['f8b4','g8f6','d5e4'],
+  'e2e4 e7e6 d2d4 d7d5 b1c3 f8b4':['e4e5'],
+  'e2e4 e7e6 d2d4 d7d5 e4e5':['c7c5'],
+  'e2e4 e7e6 d2d4 d7d5 b1d2':['g8f6','c7c5'],
+  // Difesa Caro-Kann (Classica, Avanzata, Cambio)
   'e2e4 c7c6':['d2d4','b1c3'],
   'e2e4 c7c6 d2d4':['d7d5'],
-  'e2e4 c7c6 d2d4 d7d5':['b1c3','e4e5','b1d2'],
-  'e2e4 c7c6 d2d4 d7d5 b1c3':['d5e4','g8f6'],
-  'd2d4':['d7d5','g8f6'],
-  'd2d4 d7d5':['c2c4','g1f3'],
+  'e2e4 c7c6 d2d4 d7d5':['b1c3','e4e5','b1d2','e4d5'],
+  'e2e4 c7c6 d2d4 d7d5 b1c3':['d5e4'],
+  'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4':['c3e4'],
+  'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4':['c8f5','b8d7','g8f6'],
+  'e2e4 c7c6 d2d4 d7d5 e4e5':['c8f5'],
+  // Difesa Scandinava, Alekhine, Pirc
+  'e2e4 d7d5':['e4d5'],
+  'e2e4 d7d5 e4d5':['d8d5','g8f6'],
+  'e2e4 d7d5 e4d5 d8d5':['b1c3'],
+  'e2e4 g8f6':['e4e5','b1c3'],
+  'e2e4 g8f6 e4e5':['f6d5'],
+  'e2e4 d7d6':['d2d4'],
+  'e2e4 d7d6 d2d4':['g8f6'],
+  'e2e4 d7d6 d2d4 g8f6':['b1c3'],
+  // Aperture di Donna: Gambetto di Donna, Slava, Nimzo-Indiana, Indiana di Re, Olandese, Londra
+  'd2d4':['d7d5','g8f6','f7f5','e7e6'],
+  'd2d4 d7d5':['c2c4','c1f4','g1f3'],
+  'd2d4 d7d5 c1f4':['g8f6','c7c5','e7e6'],
   'd2d4 d7d5 c2c4':['e7e6','c7c6','d5c4'],
   'd2d4 d7d5 c2c4 e7e6':['b1c3','g1f3'],
-  'd2d4 g8f6':['c2c4','g1f3'],
-  'd2d4 g8f6 c2c4':['g7g6','e7e6'],
+  'd2d4 d7d5 c2c4 e7e6 b1c3':['g8f6','f8e7'],
+  'd2d4 d7d5 c2c4 c7c6':['g1f3','b1c3'],
+  'd2d4 d7d5 c2c4 c7c6 g1f3':['g8f6'],
+  'd2d4 g8f6':['c2c4','g1f3','c1f4'],
+  'd2d4 g8f6 c2c4':['e7e6','g7g6','c7c5'],
+  'd2d4 g8f6 c2c4 e7e6':['b1c3','g1f3'],
+  'd2d4 g8f6 c2c4 e7e6 b1c3':['f8b4','d7d5'],
   'd2d4 g8f6 c2c4 g7g6':['b1c3','g1f3'],
-  'd2d4 g8f6 c2c4 g7g6 b1c3':['f8g7'],
-  'c2c4':['e7e5','c7c5','g8f6'],
-  'g1f3':['d7d5','g8f6','c7c5']
+  'd2d4 g8f6 c2c4 g7g6 b1c3':['f8g7','d7d5'],
+  'd2d4 g8f6 c2c4 g7g6 b1c3 f8g7':['e2e4'],
+  'd2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4':['d7d6'],
+  'd2d4 f7f5':['c2c4','g1f3','g2g3'],
+  // Partita Inglese e Apertura Reti
+  'c2c4':['e7e5','c7c5','g8f6','e7e6'],
+  'c2c4 e7e5':['b1c3','g2g3'],
+  'c2c4 c7c5':['g1f3','b1c3'],
+  'g1f3':['d7d5','g8f6','c7c5'],
+  'g1f3 d7d5':['d2d4','c2c4','g2g3']
 };
 
 function sqName(i){
@@ -550,10 +631,15 @@ const my=()=>ON?ON.c:'w';
 let S=init(),hist=[],sel=-1,targets=[],LM=[],over=false,busy=false,msg='';
 let ptrState=null;
 
+let manualEnd=null; // {type:'resign',loser:'w'|'b'} | {type:'draw-agreed'}
+let drawOfferSentAtPly=-1,incomingDrawOffer=false,customNote='';
+
 let timeLimit=0,remW=0,remB=0,clockTimer=null,lastTick=0,timedOutSide=null;
 
 const $=id=>document.getElementById(id);
-const bd=$('bd'),st=$('st'),net=$('net'),lv=$('lv'),tc=$('tc'),unBtn=$('un'),cpBtn=$('cp'),dlBtn=$('dl');
+const bd=$('bd'),st=$('st'),net=$('net'),lv=$('lv'),tc=$('tc');
+const unBtn=$('un'),drwBtn=$('drw'),resBtn=$('res'),cpBtn=$('cp'),dlBtn=$('dl');
+const drawBanner=$('draw-banner'),drawAccBtn=$('draw-acc'),drawDecBtn=$('draw-dec');
 const clocksEl=$('clocks'),clkW=$('clk-w'),clkB=$('clk-b'),valW=$('val-w'),valB=$('val-b');
 const capByW=$('cap-by-w'),capByB=$('cap-by-b'),advW=$('adv-w'),advB=$('adv-b');
 const movesListEl=$('moves-list');
@@ -598,10 +684,12 @@ function handleTimeout(loser){
   stopClock();
   over=true;
   timedOutSide=loser;
+  incomingDrawOffer=false;
   remW=loser==='w'?0:remW;
   remB=loser==='b'?0:remB;
   const m=my();
   msg='Tempo scaduto! '+(loser===m?'Hai perso per tempo.':'Hai vinto per tempo!');
+  syncControls();
   updateClockUI();
   renderStatusOnly();
 }
@@ -644,9 +732,13 @@ function setNet(text,cls=''){
 }
 
 function syncControls(){
-  unBtn.disabled=Boolean(ON)||!hist.length;
+  const ply=(S.san||[]).length;
+  unBtn.disabled=Boolean(ON)||!hist.length||over;
   lv.disabled=Boolean(ON);
   cpBtn.hidden=!ON||!ON.code;
+  resBtn.disabled=over||busy||(ON&&!ON.opp);
+  drwBtn.disabled=over||busy||(ON&&!ON.opp)||drawOfferSentAtPly===ply||incomingDrawOffer;
+  drawBanner.hidden=!incomingDrawOffer||over;
 }
 
 function renderCaptured(){
@@ -710,6 +802,10 @@ function renderMoves(){
 }
 
 function getGameResult(){
+  if(manualEnd){
+    if(manualEnd.type==='draw-agreed')return '1/2-1/2';
+    if(manualEnd.type==='resign')return manualEnd.loser==='w'?'0-1':'1-0';
+  }
   if(timedOutSide)return timedOutSide==='w'?'0-1':'1-0';
   if(!LM.length){
     if(inChk(S,S.t))return S.t==='w'?'0-1':'1-0';
@@ -771,22 +867,35 @@ function after(){
   const ck=inChk(S,S.t),m=my();
   over=false;
   const drawReason=getDrawReason(S);
-  if(timedOutSide){
+  if(manualEnd){
     over=true;
+    incomingDrawOffer=false;
+    if(manualEnd.type==='draw-agreed'){
+      msg='Partita patta per accordo tra i giocatori.';
+    }else{
+      msg=manualEnd.loser===m?'Hai abbandonato. Hai perso.':'L\'avversario ha abbandonato. Hai vinto tu!';
+    }
+    stopClock();
+  }else if(timedOutSide){
+    over=true;
+    incomingDrawOffer=false;
     msg='Tempo scaduto! '+(timedOutSide===m?'Hai perso per tempo.':'Hai vinto per tempo!');
     stopClock();
   }else if(!LM.length){
     over=true;
+    incomingDrawOffer=false;
     msg=ck?'Scacco matto! '+(S.t===m?'Hai perso.':'Hai vinto tu!'):'Stallo: partita patta.';
     stopClock();
   }else if(drawReason){
     over=true;
+    incomingDrawOffer=false;
     msg=drawReason==='threefold'
       ?'Partita patta per triplice ripetizione di posizione.'
       :'Partita patta per la regola delle 50 mosse.';
     stopClock();
   }else{
-    msg=(ck?'Scacco! ':'')+(S.t===m?'Tocca a te.':ON?'Tocca all\'avversario.':'Il computer sta pensando…');
+    const base=(ck?'Scacco! ':'')+(S.t===m?'Tocca a te.':ON?'Tocca all\'avversario.':'Il computer sta pensando…');
+    msg=customNote?`${customNote} ${base}`:base;
     if(timeLimit&&!clockTimer)startClock();
   }
   syncControls();
@@ -969,6 +1078,8 @@ bd.addEventListener('pointercancel',ev=>{
 
 function play(m){
   cleanupPointer();
+  customNote='';
+  incomingDrawOffer=false;
   hist.push(S);
   S=app(S,m,true);
   sel=-1;targets=[];
@@ -987,13 +1098,70 @@ function ai(){
 function resetBoard(broadcast=true){
   cleanupPointer();
   S=init();hist=[];sel=-1;targets=[];busy=false;
+  manualEnd=null;drawOfferSentAtPly=-1;incomingDrawOffer=false;customNote='';
   setupClocks(+tc.value);
   after();render();
   if(ON&&broadcast)tx({type:'reset',s:S,tc:+tc.value,remW,remB});
 }
 
+resBtn.onclick=()=>{
+  if(over||busy)return;
+  if(ON&&!ON.opp)return;
+  cleanupPointer();
+  const loser=my();
+  manualEnd={type:'resign',loser};
+  sel=-1;targets=[];
+  after();render();
+  if(ON)tx({type:'resign',loser});
+};
+
+drwBtn.onclick=()=>{
+  if(over||busy)return;
+  if(ON&&!ON.opp)return;
+  const ply=(S.san||[]).length;
+  if(drawOfferSentAtPly===ply)return;
+  drawOfferSentAtPly=ply;
+
+  if(!ON){
+    // Valutazione dal punto di vista del computer (Nero): se <= 25 centipawn accetta la patta
+    const evalForWhite=S.t==='w'?ev(S):-ev(S);
+    const evalForBlack=-evalForWhite;
+    if(evalForBlack<=25&&ply>=2){
+      manualEnd={type:'draw-agreed'};
+      sel=-1;targets=[];
+      after();render();
+    }else{
+      customNote='Il computer rifiuta la patta.';
+      after();render();
+    }
+    return;
+  }
+
+  if(tx({type:'draw-offer'})){
+    customNote='Richiesta di patta inviata.';
+    after();render();
+  }
+};
+
+drawAccBtn.onclick=()=>{
+  if(!incomingDrawOffer||over)return;
+  incomingDrawOffer=false;
+  manualEnd={type:'draw-agreed'};
+  sel=-1;targets=[];
+  after();render();
+  if(ON)tx({type:'draw-accept'});
+};
+
+drawDecBtn.onclick=()=>{
+  if(!incomingDrawOffer)return;
+  incomingDrawOffer=false;
+  customNote='Hai rifiutato la patta.';
+  after();render();
+  if(ON)tx({type:'draw-decline'});
+};
+
 $('nw').onclick=()=>{if(busy&&!ON)return;resetBoard(true)};
-$('un').onclick=()=>{if(ON||busy||!hist.length)return;cleanupPointer();S=hist.pop();if(S.t==='b'&&hist.length)S=hist.pop();sel=-1;targets=[];after();render()};
+$('un').onclick=()=>{if(ON||busy||!hist.length||over)return;cleanupPointer();S=hist.pop();if(S.t==='b'&&hist.length)S=hist.pop();sel=-1;targets=[];customNote='';drawOfferSentAtPly=-1;after();render()};
 tc.onchange=()=>{resetBoard(true)};
 
 function stopHeartbeat(){if(hbTimer){clearInterval(hbTimer);hbTimer=null}}
@@ -1013,7 +1181,7 @@ function startHeartbeat(){
 
 function tx(d){
   if(!ON||!ON.conn||!ON.conn.open){
-    if(ON)setNet('Avversario non connesso: mossa non inviata.','warn');
+    if(ON)setNet('Avversario non connesso: azione non inviata.','warn');
     return false;
   }
   try{ON.conn.send(d);return true}catch(_){
@@ -1053,10 +1221,39 @@ function rx(d){
     if(ON&&!ON.opp){ON.opp=true;if(timeLimit)startClock();render()}
     return;
   }
+  if(d.type==='resign'&&(d.loser==='w'||d.loser==='b')){
+    cleanupPointer();
+    lastPong=Date.now();
+    manualEnd={type:'resign',loser:d.loser};
+    sel=-1;targets=[];after();render();
+    return;
+  }
+  if(d.type==='draw-offer'){
+    lastPong=Date.now();
+    if(!over){
+      incomingDrawOffer=true;
+      after();render();
+    }
+    return;
+  }
+  if(d.type==='draw-accept'){
+    cleanupPointer();
+    lastPong=Date.now();
+    manualEnd={type:'draw-agreed'};
+    sel=-1;targets=[];after();render();
+    return;
+  }
+  if(d.type==='draw-decline'){
+    lastPong=Date.now();
+    customNote='L\'avversario ha rifiutato la patta.';
+    after();render();
+    return;
+  }
   if(d.type==='reset'&&validState(d.s)){
     cleanupPointer();
     lastPong=Date.now();
     if(ON)ON.opp=true;
+    manualEnd=null;drawOfferSentAtPly=-1;incomingDrawOffer=false;customNote='';
     if(typeof d.tc==='number'){tc.value=String(d.tc);setupClocks(d.tc)}
     else if(timeLimit){remW=timeLimit;remB=timeLimit;timedOutSide=null;startClock()}
     S=normalizeState(d.s);hist=[];sel=-1;targets=[];after();render();
@@ -1066,6 +1263,7 @@ function rx(d){
     cleanupPointer();
     lastPong=Date.now();
     if(ON)ON.opp=true;
+    incomingDrawOffer=false;customNote='';
     if(typeof d.remW==='number'&&typeof d.remB==='number'&&timeLimit){remW=d.remW;remB=d.remB}
     S=normalizeState(d.s);hist=[];sel=-1;targets=[];after();render();
   }
@@ -1099,6 +1297,7 @@ function quit(){
   if(peer){try{peer.destroy()}catch(_){}}
   peer=null;ON=null;
   S=init();hist=[];sel=-1;targets=[];busy=false;
+  manualEnd=null;drawOfferSentAtPly=-1;incomingDrawOffer=false;customNote='';
   setupClocks(+tc.value);
   after();render();
 }
@@ -1109,6 +1308,7 @@ function mk(){
   cleanupPointer();
   const code=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random()*23|0]).join('');
   S=init();hist=[];sel=-1;targets=[];
+  manualEnd=null;drawOfferSentAtPly=-1;incomingDrawOffer=false;customNote='';
   setupClocks(+tc.value);
   ON={code,c:'w',opp:false,conn:null};
   after();render();
@@ -1135,6 +1335,7 @@ function jn(presetCode){
   cleanupPointer();
   $('cd').value=code;
   S=init();hist=[];sel=-1;targets=[];
+  manualEnd=null;drawOfferSentAtPly=-1;incomingDrawOffer=false;customNote='';
   setupClocks(+tc.value);
   ON={code,c:'b',opp:false,conn:null};
   after();render();
